@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>60 SECONDS TO SURVIVE</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+ body { background: #0a0a0f; color: white; }
+ .neon { text-shadow: 0 0 15px #ff2d55; }
+ .threat { transition: all 0.2s; }
+ .threat:hover { transform: scale(1.02); }
+</style>
+</head>
+<body class="bg-[#0a0a0f] text-white">
+
+<div class="max-w-4xl mx-auto p-6">
+ <!-- Header -->
+ <div class="flex justify-between items-center mb-8">
+ <div>
+ <h1 class="text-5xl font-bold neon text-[#ff2d55]">60 SECONDS</h1>
+ <p class="text-3xl text-gray-300">TO SURVIVE</p>
+ </div>
+ <div class="text-right">
+ <div class="text-sm text-gray-400">RÉCORD</div>
+ <div id="highscore" class="text-4xl font-bold text-[#ff2d55]">0</div>
+ </div>
+ </div>
+
+ <!-- Pantalla de inicio -->
+ <div id="start-screen" class="text-center py-12">
+ <div class="max-w-md mx-auto">
+ <div class="text-7xl mb-6"> </div>
+ <h2 class="text-4xl font-bold mb-4">Tienes 60 segundos</h2>
+ <p class="text-xl text-gray-300 mb-8">
+ Un hacker está intentando entrar en tus cuentas.<br>
+ Completa las acciones de seguridad a tiempo.
+ </p>
+ 
+ <button onclick="startGame()" 
+ class="bg-[#ff2d55] hover:bg-[#ff1a40] text-white text-2xl font-bold px-16 py-5 rounded-2xl transition-all active:scale-95">
+ EMPEZAR AHORA
+ </button>
+ </div>
+ </div>
+
+ <!-- Juego -->
+ <div id="game-container" class="hidden">
+ <div class="flex justify-between items-center mb-6">
+ <div>
+ <span class="text-gray-400">ACCIONES COMPLETADAS</span><br>
+ <span id="score" class="text-5xl font-bold text-[#ff2d55]">0</span>
+ </div>
+ <div class="text-center">
+ <span class="text-gray-400">TIEMPO RESTANTE</span><br>
+ <span id="timer" class="text-7xl font-bold text-red-500 timer">60</span>
+ </div>
+ <div class="text-right">
+ <span class="text-gray-400">NIVEL DE SEGURIDAD</span><br>
+ <div class="w-40 h-4 bg-gray-700 rounded-full mt-1">
+ <div id="security-bar" class="h-4 bg-[#ff2d55] rounded-full transition-all" style="width: 30%"></div>
+ </div>
+ </div>
+ </div>
+
+ <!-- Área de amenazas -->
+ <div id="threats-area" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+ <!-- Las amenazas se generan aquí con JS -->
+ </div>
+
+ <div class="flex justify-center gap-4">
+ <button onclick="restartGame()" class="px-8 py-3 bg-white text-black font-bold rounded-xl">REINICIAR</button>
+ <button onclick="quitGame()" class="px-8 py-3 bg-red-600 hover:bg-red-700 font-bold rounded-xl">SALIR</button>
+ </div>
+ </div>
+
+ <!-- Pantalla final -->
+ <div id="game-over-screen" class="hidden text-center py-10">
+ <h2 id="end-title" class="text-5xl font-bold mb-4"></h2>
+ <p class="text-3xl mb-8">Acciones completadas: <span id="final-score" class="font-bold text-[#ff2d55]"></span></p>
+
+ <div class="max-w-lg mx-auto bg-[#1a1a22] p-6 rounded-2xl mb-8 text-left">
+ <h3 class="font-bold text-xl mb-3 text-[#ff2d55]">Lo que aprendiste:</h3>
+ <div id="learning-points" class="space-y-2 text-gray-300"></div>
+ </div>
+
+ <button onclick="restartGame()" class="bg-[#ff2d55] text-white text-xl font-bold px-12 py-4 rounded-2xl">
+ INTENTAR DE NUEVO
+ </button>
+ </div>
+</div>
+
+<script>
+// ==================== 60 SECONDS TO SURVIVE ====================
+let score = 0;
+let timeLeft = 60;
+let timerInterval = null;
+let securityLevel = 30;
+let isGameOver = false;
+
+const threatsList = [
+ { id: 1, text: "Email sospechoso recibido", correct: "Marcar como spam", wrong: "Hacer clic en el enlace" },
+ { id: 2, text: "Contraseña débil detectada", correct: "Cambiar a contraseña fuerte", wrong: "Ignorarlo" },
+ { id: 3, text: "Intento de inicio de sesión extraño", correct: "Activar verificación en 2 pasos", wrong: "Ignorar la alerta" },
+ { id: 4, text: "WiFi pública conectada", correct: "Desconectarse inmediatamente", wrong: "Seguir usando" },
+ { id: 5, text: "Mensaje pidiendo datos personales", correct: "No responder y reportar", wrong: "Enviar la información" },
+ { id: 6, text: "Actualización de seguridad pendiente", correct: "Actualizar ahora", wrong: "Posponer" }
+];
+
+function startGame() {
+ document.getElementById('start-screen').classList.add('hidden');
+ document.getElementById('game-container').classList.remove('hidden');
+ document.getElementById('game-over-screen').classList.add('hidden');
+
+ score = 0;
+ timeLeft = 60;
+ securityLevel = 30;
+ isGameOver = false;
+
+ document.getElementById('score').textContent = score;
+ document.getElementById('timer').textContent = timeLeft;
+ document.getElementById('security-bar').style.width = securityLevel + '%';
+ document.getElementById('threats-area').innerHTML = '';
+
+ // Iniciar timer
+ if (timerInterval) clearInterval(timerInterval);
+ timerInterval = setInterval(updateTimer, 1000);
+
+ // Generar primeras amenazas
+ generateThreats(3);
+}
+
+function updateTimer() {
+ if (isGameOver) return;
+
+ timeLeft--;
+ document.getElementById('timer').textContent = timeLeft;
+
+ // Aumentar presión
+ if (timeLeft <= 20) {
+ document.getElementById('timer').classList.add('text-red-600', 'animate-pulse');
+ }
+
+ if (timeLeft <= 0) {
+ endGame();
+ }
+}
+
+function generateThreats(count) {
+ const area = document.getElementById('threats-area');
+ area.innerHTML = '';
+
+ const shuffled = [...threatsList].sort(() => 0.5 - Math.random());
+ const selected = shuffled.slice(0, count);
+
+ selected.forEach(threat => {
+ const div = document.createElement('div');
+ div.className = `threat bg-[#1a1a22] border border-gray-700 p-5 rounded-2xl`;
+ div.innerHTML = `
+ <div class="font-bold text-lg mb-4">${threat.text}</div>
+ <div class="flex flex-col gap-3">
+ <button onclick="handleAction(this, true, ${threat.id})" 
+ class="bg-[#00ff9d] hover:bg-[#00cc7a] text-black font-bold py-3 px-6 rounded-xl text-left">
+ ${threat.correct}
+ </button>
+ <button onclick="handleAction(this, false, ${threat.id})" 
+ class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-xl text-left">
+ ${threat.wrong}
+ </button>
+ </div>
+ `;
+ area.appendChild(div);
+ });
+}
+
+function handleAction(button, isCorrect, threatId) {
+ if (isGameOver) return;
+
+ const parent = button.parentElement.parentElement;
+
+ if (isCorrect) {
+ score += 20;
+ securityLevel = Math.min(100, securityLevel + 15);
+ parent.style.border = '2px solid #00ff9d';
+ parent.style.background = '#112211';
+ } else {
+ securityLevel = Math.max(0, securityLevel - 20);
+ parent.style.border = '2px solid #ff2d55';
+ parent.style.background = '#331111';
+ }
+
+ document.getElementById('score').textContent = score;
+ document.getElementById('security-bar').style.width = securityLevel + '%';
+
+ // Deshabilitar botones
+ parent.querySelectorAll('button').forEach(btn => btn.disabled = true);
+
+ // Si ya no quedan amenazas activas, generar más
+ setTimeout(() => {
+ if (!isGameOver) {
+ const remaining = document.querySelectorAll('#threats-area > div').length;
+ if (remaining <= 1) {
+ generateThreats(3);
+ }
+ }
+ }, 800);
+}
+
+function endGame() {
+ isGameOver = true;
+ clearInterval(timerInterval);
+
+ document.getElementById('game-container').classList.add('hidden');
+ document.getElementById('game-over-screen').classList.remove('hidden');
+
+ const endTitle = document.getElementById('end-title');
+ const finalScore = document.getElementById('final-score');
+ const learning = document.getElementById('learning-points');
+
+ if (securityLevel >= 70) {
+ endTitle.textContent = '¡SOBREVIVISTE!';
+ endTitle.className = 'text-5xl font-bold mb-4 text-[#00ff9d]';
+ } else {
+ endTitle.textContent = 'EL HACKER ENTRÓ...';
+ endTitle.className = 'text-5xl font-bold mb-4 text-red-500';
+ }
+
+ finalScore.textContent = score;
+
+ // Guardar récord
+ const currentHigh = parseInt(localStorage.getItem('sixtySecondsHighscore') || 0);
+ if (score > currentHigh) {
+ localStorage.setItem('sixtySecondsHighscore', score);
+ document.getElementById('highscore').textContent = score;
+ }
+
+ learning.innerHTML = `
+ <div>• Activar verificación en dos pasos salva cuentas</div>
+ <div>• Nunca hagas clic en enlaces sospechosos</div>
+ <div>• Actualizar software es una defensa importante</div>
+ <div>• Usar WiFi pública sin protección es riesgoso</div>
+ `;
+}
+
+function restartGame() {
+ document.getElementById('game-over-screen').classList.add('hidden');
+ startGame();
+}
+
+function quitGame() {
+ clearInterval(timerInterval);
+ document.getElementById('game-container').classList.add('hidden');
+ document.getElementById('start-screen').classList.remove('hidden');
+ document.getElementById('game-over-screen').classList.add('hidden');
+}
+
+// Cargar récord
+const saved = localStorage.getItem('sixtySecondsHighscore');
+if (saved) {
+ document.getElementById('highscore').textContent = saved;
+}
+</script>
+
+</body>
+</html>
